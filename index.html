@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Genisi - Advanced AI Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&family=Google+Sans+Display:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --sidebar-bg:#1e1e2e;
+  --sidebar-hover:rgba(255,255,255,0.08);
+  --sidebar-active:rgba(124,58,237,0.15);
+  --bg:#0f0f1a;
+  --bg-secondary:#1a1a2e;
+  --text:#ffffff;
+  --text2:#b0b0b0;
+  --muted:#7a7a8f;
+  --divider:#2a2a3e;
+  --white:#fff;
+  --purple:#7c3aed;
+  --upgrade-bg:#1a0f2e;
+  --input-shadow:0 1px 3px rgba(0,0,0,0.3),0 1px 2px rgba(0,0,0,0.2);
+  --menu-shadow:0 2px 6px 2px rgba(0,0,0,0.4),0 1px 2px rgba(0,0,0,0.3);
+  --pill-new:#7c3aed;
+  --pill-new-bg:#1a0f2e;
+  --sidebar-w:280px;
+  --transition:cubic-bezier(0.2,0,0,1);
+}
+
+html,body{height:100%;font-family:'Google Sans',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;}
+
+/* ====== LAYOUT ====== */
+.shell{display:flex;height:100vh;position:relative;}
+
+/* ====== MODAL ====== */
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,0.7);
+  display:flex;align-items:center;justify-content:center;
+  z-index:1000;opacity:0;pointer-events:none;
+  transition:opacity .3s;
+}
+.modal.active{opacity:1;pointer-events:all;}
+.modal-content{
+  background:var(--bg-secondary);border-radius:16px;
+  padding:40px;max-width:500px;width:90%;
+  animation:slideUp .3s ease both;
+}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.modal-title{font-size:24px;font-weight:600;margin-bottom:16px;color:var(--text);}
+.modal-desc{font-size:14px;color:var(--text2);margin-bottom:24px;line-height:1.6;}
+.modal-group{margin-bottom:20px;}
+.modal-label{display:block;font-size:14px;font-weight:500;color:var(--text2);margin-bottom:8px;}
+.modal-input{
+  width:100%;padding:12px 16px;
+  background:var(--bg);border:1px solid var(--divider);
+  border-radius:8px;color:var(--text);
+  font-family:inherit;font-size:14px;
+  transition:border-color .2s;
+}
+.modal-input:focus{outline:none;border-color:var(--purple);}
+.modal-select{
+  width:100%;padding:12px 16px;
+  background:var(--bg);border:1px solid var(--divider);
+  border-radius:8px;color:var(--text);
+  font-family:inherit;font-size:14px;
+}
+.modal-select option{background:var(--bg-secondary);}
+.modal-buttons{display:flex;gap:12px;margin-top:24px;}
+.modal-btn{
+  flex:1;padding:12px;border:none;
+  border-radius:8px;font-weight:600;cursor:pointer;
+  transition:all .2s;font-size:14px;
+}
+.modal-btn.primary{background:var(--purple);color:white;}
+.modal-btn.primary:hover{background:#6d28d9;}
+.modal-btn.secondary{background:var(--divider);color:var(--text);}
+.modal-btn.secondary:hover{background:#3a3a4e;}
+
+/* ====== SIDEBAR ====== */
+.sidebar{
+  width:var(--sidebar-w);
+  min-width:var(--sidebar-w);
+  background:var(--sidebar-bg);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  transition:width 0.3s var(--transition),min-width 0.3s var(--transition);
+  position:relative;z-index:20;
+  border-right:1px solid var(--divider);
+}
+.sidebar.closed{width:0;min-width:0;}
+
+.sb-head{
+  display:flex;align-items:center;
+  padding:12px 16px;gap:8px;height:60px;
+  flex-shrink:0;border-bottom:1px solid var(--divider);
+}
+.sb-logo{
+  display:flex;align-items:center;gap:8px;
+  flex:1;min-width:0;text-decoration:none;
+}
+.sb-logo svg{flex-shrink:0;}
+.sb-logo-text{
+  font-size:18px;font-weight:600;
+  background:linear-gradient(135deg,#a855f7,#7c3aed);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  letter-spacing:-.3px;white-space:nowrap;
+}
+.sb-ico-btn{
+  width:36px;height:36px;
+  border:none;background:transparent;
+  border-radius:50%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text2);
+  transition:background .15s;flex-shrink:0;
+}
+.sb-ico-btn:hover{background:var(--sidebar-hover);}
+
+.sb-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 0;}
+.sb-scroll::-webkit-scrollbar{width:4px;}
+.sb-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px;}
+
+.sb-nav{padding:8px 8px;}
+.sb-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 14px;
+  border-radius:10px;cursor:pointer;
+  font-size:14px;font-weight:500;color:var(--text);
+  white-space:nowrap;
+  transition:all .15s;
+  user-select:none;
+}
+.sb-item:hover{background:var(--sidebar-hover);}
+.sb-item.active{background:var(--sidebar-active);color:var(--purple);}
+.sb-item svg{flex-shrink:0;color:var(--text2);}
+
+.sb-section{
+  font-size:11px;font-weight:600;color:var(--muted);
+  padding:12px 16px 6px;
+  letter-spacing:.6px;text-transform:uppercase;
+}
+
+.recent-wrap{padding:0 8px;}
+.recent-item{
+  display:flex;align-items:center;
+  padding:8px 12px;border-radius:8px;
+  cursor:pointer;font-size:13px;color:var(--text);
+  white-space:nowrap;gap:6px;
+  transition:all .15s;
+  position:relative;
+}
+.recent-item:hover{background:var(--sidebar-hover);}
+.recent-item.active{background:var(--sidebar-active);color:var(--purple);}
+.recent-item .ri-text{flex:1;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.recent-item .ri-more{
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;opacity:0;
+  transition:opacity .15s,background .15s;
+  color:var(--text2);
+}
+.recent-item:hover .ri-more{opacity:1;}
+.recent-item .ri-more:hover{background:rgba(255,255,255,0.1);}
+
+.sb-bottom{
+  flex-shrink:0;
+  padding:8px;
+  border-top:1px solid var(--divider);
+}
+.sb-settings{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 14px;border-radius:10px;
+  cursor:pointer;font-size:14px;font-weight:500;color:var(--text);
+  white-space:nowrap;
+  transition:background .15s;
+}
+.sb-settings:hover{background:var(--sidebar-hover);}
+.sb-user{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 12px;border-radius:10px;
+  cursor:pointer;transition:background .15s;
+  margin-top:4px;
+}
+.sb-user:hover{background:var(--sidebar-hover);}
+.avatar{
+  width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,#7c3aed,#a855f7);
+  color:white;display:flex;align-items:center;
+  justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;
+}
+.sb-user-name{font-size:13px;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;}
+
+/* ====== MAIN ====== */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;background:var(--bg);}
+
+/* ====== TOPBAR ====== */
+.topbar{
+  position:absolute;top:0;left:0;right:0;
+  height:60px;z-index:15;
+  display:flex;align-items:center;
+  padding:0 16px;
+  pointer-events:none;opacity:0;
+  transition:opacity .2s;
+  border-bottom:1px solid var(--divider);
+  background:var(--bg);
+}
+.topbar.show{opacity:1;pointer-events:all;}
+.tb-left{display:flex;align-items:center;gap:8px;}
+.tb-btn{
+  width:40px;height:40px;border:none;background:transparent;
+  border-radius:50%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text2);
+  transition:background .15s;
+}
+.tb-btn:hover{background:rgba(255,255,255,0.08);}
+
+/* ====== HOME CONTENT ====== */
+.home{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:0 20px 80px;
+  position:relative;overflow:hidden;
+}
+.home::before{
+  content:'';position:absolute;
+  top:10%;left:50%;transform:translateX(-50%);
+  width:1200px;height:800px;
+  background:
+    radial-gradient(ellipse 60% 50% at 40% 50%, rgba(124,58,237,.15) 0%, rgba(124,58,237,.08) 25%, transparent 50%),
+    radial-gradient(ellipse 50% 60% at 65% 40%, rgba(147,112,219,.1) 0%, rgba(147,112,219,.05) 30%, transparent 60%),
+    radial-gradient(ellipse 55% 50% at 50% 70%, rgba(196,124,255,.08) 0%, rgba(196,124,255,.03) 35%, transparent 70%);
+  filter:blur(80px);
+  pointer-events:none;z-index:0;
+}
+.greeting{
+  font-family:'Google Sans Display','Google Sans',sans-serif;
+  font-size:40px;font-weight:400;
+  color:var(--text);margin-bottom:24px;
+  text-align:center;position:relative;z-index:1;
+  animation:greet .45s ease both;
+}
+@keyframes greet{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+/* ====== INPUT BOX ====== */
+.input-wrap{
+  width:100%;max-width:720px;
+  position:relative;z-index:1;
+}
+.input-box{
+  background:var(--bg-secondary);
+  border-radius:24px;
+  box-shadow:0 0 30px rgba(124,58,237,.1);
+  display:flex;align-items:flex-end;
+  padding:12px 12px 12px 16px;gap:8px;
+  border:1px solid var(--divider);
+  transition:all .2s;
+}
+.input-box:focus-within{
+  box-shadow:0 0 30px rgba(124,58,237,.25),0 0 60px rgba(168,85,247,.12);
+  border-color:var(--purple);
+}
+
+.input-plus{
+  width:36px;height:36px;border:none;background:transparent;
+  border-radius:50%;cursor:pointer;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text2);transition:background .15s;
+  position:relative;
+}
+.input-plus:hover{background:rgba(255,255,255,0.08);}
+
+.input-ta{
+  flex:1;border:none;outline:none;background:transparent;
+  font-family:inherit;font-size:16px;color:var(--text);
+  line-height:1.5;resize:none;
+  max-height:180px;min-height:24px;
+  padding:8px 4px;
+  scrollbar-width:none;
+}
+.input-ta::-webkit-scrollbar{display:none;}
+.input-ta::placeholder{color:var(--muted);}
+
+.input-right{display:flex;align-items:center;gap:4px;flex-shrink:0;padding:4px 0;}
+
+.mic-btn{
+  width:36px;height:36px;border:none;background:transparent;
+  border-radius:50%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text2);transition:background .15s;
+}
+.mic-btn:hover{background:rgba(255,255,255,0.08);}
+
+.send-btn{
+  width:36px;height:36px;border:none;
+  background:var(--purple);border-radius:50%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  color:white;transition:all .15s;
+}
+.send-btn:hover:not(:disabled){background:#6d28d9;}
+.send-btn:active:not(:disabled){transform:scale(.93);}
+.send-btn:disabled{background:#3a3a4e;cursor:default;}
+
+/* ====== CHAT MODE ====== */
+.chat-view{
+  flex:1;display:none;flex-direction:column;
+  min-height:0;
+}
+.shell.chat .home{display:none;}
+.shell.chat .chat-view{display:flex;}
+
+.chat-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;border-bottom:1px solid var(--divider);
+  flex-shrink:0;
+}
+.chat-header-left{display:flex;align-items:center;gap:12px;}
+.chat-avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,#a855f7,#7c3aed);
+  display:flex;align-items:center;justify-content:center;
+}
+.chat-title{font-size:15px;font-weight:600;color:var(--text);}
+.chat-subtitle{font-size:12px;color:var(--muted);}
+
+.msgs{
+  flex:1;overflow-y:auto;
+  padding:20px 0 12px;
+  scrollbar-width:thin;scrollbar-color:var(--divider) transparent;
+}
+.msgs::-webkit-scrollbar{width:5px;}
+.msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px;}
+
+.msgs-inner{
+  max-width:800px;width:100%;
+  margin:0 auto;padding:0 20px;
+  display:flex;flex-direction:column;gap:12px;
+}
+
+.msg-user{
+  align-self:flex-end;
+  background:var(--purple);
+  color:white;
+  padding:12px 16px;border-radius:16px 16px 4px 16px;
+  max-width:70%;font-size:15px;line-height:1.5;
+  word-break:break-word;
+  animation:msgSlide .3s ease both;
+}
+
+.msg-ai-wrap{align-self:flex-start;max-width:85%;animation:msgSlide .3s ease both;}
+.msg-ai-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.msg-ai-avatar{
+  width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(135deg,#a855f7,#7c3aed);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.msg-ai-avatar svg{width:16px;height:16px;}
+.msg-ai-name{font-size:13px;font-weight:600;color:var(--text2);}
+.msg-ai-body{
+  background:var(--bg-secondary);
+  padding:12px 16px;border-radius:16px;
+  font-size:15px;line-height:1.6;color:var(--text);
+  white-space:pre-wrap;word-break:break-word;
+}
+
+.msg-ai-body code{
+  background:var(--bg);padding:2px 6px;
+  border-radius:4px;font-size:13px;
+  font-family:'Courier New',monospace;
+  color:#d946ef;
+}
+.msg-ai-body pre{
+  background:var(--bg);padding:12px;
+  border-radius:8px;overflow-x:auto;
+  margin:8px 0;font-size:13px;
+}
+
+.msg-ai-body pre code{
+  background:none;padding:0;
+  color:#4ade80;
+}
+
+.msg-actions{
+  display:flex;gap:8px;margin-top:8px;
+}
+.msg-action-btn{
+  padding:6px 12px;
+  background:rgba(255,255,255,0.1);
+  border:none;border-radius:6px;
+  color:var(--text2);font-size:12px;
+  cursor:pointer;transition:all .2s;
+}
+.msg-action-btn:hover{background:rgba(255,255,255,0.15);}
+
+.dots span{
+  display:inline-block;width:8px;height:8px;
+  border-radius:50%;margin:0 3px;animation:dot 1.2s infinite;
+  background:#a855f7;
+}
+.dots span:nth-child(2){animation-delay:.2s;background:#7c3aed;}
+.dots span:nth-child(3){animation-delay:.4s;background:#c084fc;}
+@keyframes dot{0%,80%,100%{transform:scale(.7);opacity:.4;}40%{transform:scale(1);opacity:1;}}
+@keyframes msgSlide{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+.chat-input-bar{
+  padding:12px 20px 20px;display:none;
+  justify-content:center;
+  flex-shrink:0;
+}
+.shell.chat .chat-input-bar{display:flex;}
+
+/* ====== SETTINGS PANEL ====== */
+.settings-panel{
+  position:fixed;top:0;right:0;bottom:0;
+  width:380px;background:var(--bg-secondary);
+  box-shadow:-2px 0 10px rgba(0,0,0,0.3);
+  z-index:100;
+  transform:translateX(100%);
+  transition:transform .3s var(--transition);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  border-left:1px solid var(--divider);
+}
+.settings-panel.open{transform:translateX(0);}
+
+.settings-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;
+  border-bottom:1px solid var(--divider);
+  flex-shrink:0;
+}
+.settings-title{font-size:18px;font-weight:600;color:var(--text);}
+.settings-close{
+  width:36px;height:36px;border:none;background:transparent;
+  border-radius:50%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text2);transition:background .15s;
+}
+.settings-close:hover{background:rgba(255,255,255,0.08);}
+
+.settings-content{
+  flex:1;overflow-y:auto;padding:20px;
+}
+.settings-group{margin-bottom:24px;}
+.settings-label{
+  font-size:13px;font-weight:600;color:var(--text);
+  margin-bottom:12px;display:block;text-transform:uppercase;
+  letter-spacing:.5px;color:var(--muted);
+}
+.settings-option{
+  display:flex;align-items:center;gap:12px;
+  padding:12px;border-radius:8px;
+  cursor:pointer;transition:background .15s;
+  margin-bottom:8px;
+  background:var(--bg);
+}
+.settings-option:hover{background:rgba(255,255,255,0.05);}
+.settings-option input{cursor:pointer;accent-color:var(--purple);}
+.option-text{font-size:14px;color:var(--text);flex:1;}
+.settings-divider{height:1px;background:var(--divider);margin:16px 0;}
+
+.settings-button{
+  width:100%;padding:12px;
+  background:var(--purple);color:white;
+  border:none;border-radius:8px;
+  font-weight:600;cursor:pointer;
+  transition:background .15s;
+}
+.settings-button:hover{background:#6d28d9;}
+
+/* ====== OVERLAY ====== */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0);
+  z-index:50;opacity:0;pointer-events:none;
+  transition:opacity .3s;
+}
+.overlay.active{opacity:1;pointer-events:all;background:rgba(0,0,0,0.5);}
+
+svg{user-select:none;pointer-events:none;}
+button svg{pointer-events:none;}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+
+<!-- ======== SIDEBAR ======== -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <a class="sb-logo" href="#">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <defs>
+          <linearGradient id="gstar" x1="0" y1="0" x2="32" y2="32">
+            <stop stop-color="#a855f7"/>
+            <stop offset=".5" stop-color="#7c3aed"/>
+            <stop offset="1" stop-color="#c084fc"/>
+          </linearGradient>
+        </defs>
+        <path d="M16 2C16 2 12 12 2 16C12 20 16 30 16 30C16 30 20 20 30 16C20 12 16 2 16 2Z" fill="url(#gstar)"/>
+      </svg>
+      <span class="sb-logo-text">Genisi</span>
+    </a>
+    <button class="sb-ico-btn" onclick="closeSidebar()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="sb-scroll">
+    <div class="sb-nav">
+      <div class="sb-item active" onclick="newChat()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+        </svg>
+        <span>New Chat</span>
+      </div>
+    </div>
+
+    <div class="sb-section">Recent Chats</div>
+    <div class="recent-wrap" id="recentWrap"></div>
+  </div>
+
+  <div class="sb-bottom">
+    <div class="sb-settings" onclick="openSettings()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      <span>Settings</span>
+    </div>
+    <div class="sb-user" onclick="openSettings()">
+      <div class="avatar" id="userAvatar">G</div>
+      <div>
+        <div class="sb-user-name" id="userName">Guest</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MAIN ======== -->
+<div class="main" id="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar" id="topbar">
+    <div class="tb-left">
+      <button class="tb-btn" onclick="openSidebar()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+          <line x1="9" y1="3" x2="9" y2="21"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- HOME VIEW -->
+  <div class="home" id="homeView">
+    <h1 class="greeting" id="greeting">Welcome to Genisi</h1>
+
+    <div class="input-wrap">
+      <div class="input-box">
+        <button class="input-plus" onclick="uploadFiles()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </button>
+
+        <textarea
+          class="input-ta" id="homeTA"
+          placeholder="Ask Genisi anything..."
+          rows="1"
+          oninput="onTaInput(this,'homeSend')"
+          onkeydown="onTaKey(event,'home')"
+        ></textarea>
+
+        <div class="input-right">
+          <button class="mic-btn" title="Voice input">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+          <button class="send-btn" id="homeSend" onclick="sendHome()" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16.6915026,12.4744748 L3.50612381,13.2599618 C3.19218622,13.2599618 3.03521743,13.4170592 3.03521743,13.5741566 L1.15159189,20.0151496 C0.8376543,20.8006365 0.99,21.89 1.77946707,22.52 C2.41,22.99 3.50612381,23.1 4.13399899,22.8429026 L21.714504,14.0454487 C22.6563168,13.5741566 23.1272231,12.6315722 22.9702544,11.6889879 L4.13399899,1.16027349 C3.34915502,0.9031760921 2.40734225,1.00636533 1.77946707,1.4776575 C0.994623095,2.10604706 0.837654326,3.0486314 1.15159189,3.99701575 L3.03521743,10.4380088 C3.03521743,10.5951061 3.19218622,10.7522035 3.50612381,10.7522035 L16.6915026,11.5376905 C16.6915026,11.5376905 17.1624089,11.5376905 17.1624089,12.0089827 C17.1624089,12.4744748 16.6915026,12.4744748 16.6915026,12.4744748 Z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT VIEW -->
+  <div class="chat-view" id="chatView">
+    <div class="chat-header">
+      <div class="chat-header-left">
+        <div class="chat-avatar">
+          <svg width="20" height="20" viewBox="0 0 32 32" fill="white">
+            <path d="M16 2C16 2 12 12 2 16C12 20 16 30 16 30C16 30 20 20 30 16C20 12 16 2 16 2Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="chat-title">Genisi</div>
+          <div class="chat-subtitle">Advanced AI Assistant</div>
+        </div>
+      </div>
+      <button class="tb-btn" onclick="newChat()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+    </div>
+    
+    <div class="msgs" id="msgs">
+      <div class="msgs-inner" id="msgsInner"></div>
+    </div>
+
+    <div class="chat-input-bar">
+      <div class="input-wrap">
+        <div class="input-box">
+          <button class="input-plus" onclick="uploadFiles()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </button>
+          <textarea class="input-ta" id="chatTA" placeholder="Ask Genisi..." rows="1"
+            oninput="onTaInput(this,'chatSend')" onkeydown="onTaKey(event,'chat')"></textarea>
+          <div class="input-right">
+            <button class="mic-btn" title="Voice input">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="23"/>
+                <line x1="8" y1="23" x2="16" y2="23"/>
+              </svg>
+            </button>
+            <button class="send-btn" id="chatSend" onclick="sendChat()" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M16.6915026,12.4744748 L3.50612381,13.2599618 C3.19218622,13.2599618 3.03521743,13.4170592 3.03521743,13.5741566 L1.15159189,20.0151496 C0.8376543,20.8006365 0.99,21.89 1.77946707,22.52 C2.41,22.99 3.50612381,23.1 4.13399899,22.8429026 L21.714504,14.0454487 C22.6563168,13.5741566 23.1272231,12.6315722 22.9702544,11.6889879 L4.13399899,1.16027349 C3.34915502,0.9031760921 2.40734225,1.00636533 1.77946707,1.4776575 C0.994623095,2.10604706 0.837654326,3.0486314 1.15159189,3.99701575 L3.03521743,10.4380088 C3.03521743,10.5951061 3.19218622,10.7522035 3.50612381,10.7522035 L16.6915026,11.5376905 C16.6915026,11.5376905 17.1624089,11.5376905 17.1624089,12.0089827 C17.1624089,12.4744748 16.6915026,12.4744748 16.6915026,12.4744748 Z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== MODALS ====== -->
+
+<!-- Login Modal -->
+<div class="modal" id="loginModal">
+  <div class="modal-content">
+    <h2 class="modal-title">Welcome to Genisi</h2>
+    <p class="modal-desc">Genisi is an advanced AI assistant developed by AnesNT Project, owned by Anes Kameche</p>
+    
+    <div class="modal-group">
+      <label class="modal-label">Your Name</label>
+      <input type="text" id="userName_input" class="modal-input" placeholder="Enter your name">
+    </div>
+
+    <div class="modal-group">
+      <label class="modal-label">Date of Birth</label>
+      <input type="date" id="userDOB" class="modal-input">
+    </div>
+
+    <div class="modal-group">
+      <label class="modal-label">Gender</label>
+      <select id="userGender" class="modal-select">
+        <option value="">Select gender</option>
+        <option value="male">Male</option>
+        <option value="female">Female</option>
+        <option value="other">Other</option>
+        <option value="prefer_not">Prefer not to say</option>
+      </select>
+    </div>
+
+    <div class="modal-buttons">
+      <button class="modal-btn secondary" onclick="skipLogin()">Skip</button>
+      <button class="modal-btn primary" onclick="confirmLogin()">Get Started</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Panel -->
+<div class="settings-panel" id="settingsPanel">
+  <div class="settings-header">
+    <h2 class="settings-title">Settings</h2>
+    <button class="settings-close" onclick="closeSettings()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+  <div class="settings-content">
+    <div class="settings-group">
+      <label class="settings-label">Theme</label>
+      <label class="settings-option">
+        <input type="radio" name="theme" value="dark" checked onchange="setTheme('dark')">
+        <span class="option-text">Dark Mode</span>
+      </label>
+      <label class="settings-option">
+        <input type="radio" name="theme" value="light" onchange="setTheme('light')">
+        <span class="option-text">Light Mode</span>
+      </label>
+    </div>
+
+    <div class="settings-divider"></div>
+
+    <div class="settings-group">
+      <label class="settings-label">Preferences</label>
+      <label class="settings-option">
+        <input type="checkbox" id="soundEnabled" onchange="toggleSound(this.checked)">
+        <span class="option-text">Sound Effects</span>
+      </label>
+      <label class="settings-option">
+        <input type="checkbox" id="historyEnabled" checked onchange="toggleHistory(this.checked)">
+        <span class="option-text">Save Chat History</span>
+      </label>
+    </div>
+
+    <div class="settings-divider"></div>
+
+    <div class="settings-group">
+      <button class="settings-button" onclick="clearHistory()">Clear Chat History</button>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" onclick="closeSettings()"></div>
+
+</div><!-- /shell -->
+
+<script src="script.js"></script>
+</body>
+</html>
